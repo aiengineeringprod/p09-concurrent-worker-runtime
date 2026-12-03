@@ -1,0 +1,30 @@
+{
+  "workload": {
+    "tasks": 300,
+    "concurrent_clients": 10,
+    "mix": "70% echo, 20% flaky (one transient failure), 10% slow (two steps)"
+  },
+  "submit_latency_ms": {
+    "p50": 19.1,
+    "p95": 28.9,
+    "p99": 38.6,
+    "mean": 20.1
+  },
+  "completion_latency_ms_server": {
+    "p50": 517.4,
+    "p95": 1195.0,
+    "p99": 2488.5
+  },
+  "throughput_tasks_per_second_wall": 144.79,
+  "wall_seconds": 2.07,
+  "statuses_of_last_100_tasks": {
+    "succeeded": 100
+  },
+  "measured_at": "2026-12-03T10:21:33+00:00",
+  "environment": {
+    "runtime": "native uvicorn 1 worker, 2 worker processes x 2 slots, PostgreSQL 17 local",
+    "lease_seconds": 10,
+    "fixture_jobs_only": true,
+    "live_azure": false
+  }
+}

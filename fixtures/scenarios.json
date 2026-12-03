@@ -1,0 +1,83 @@
+{
+  "contract": "p09.scenarios.v1",
+  "scenarios": [
+    {
+      "name": "fair-claim-across-tenants",
+      "description": "A noisy tenant holds one lease; the next claim goes to the other tenant.",
+      "ops": [
+        {"op": "submit", "label": "a1", "tenant": "learning-lab", "job_type": "echo", "payload": {"message": "a1"}},
+        {"op": "submit", "label": "a2", "tenant": "learning-lab", "job_type": "echo", "payload": {"message": "a2"}},
+        {"op": "submit", "label": "a3", "tenant": "learning-lab", "job_type": "echo", "payload": {"message": "a3"}},
+        {"op": "submit", "label": "b1", "tenant": "partner-team", "job_type": "echo", "payload": {"message": "b1"}},
+        {"op": "claim"},
+        {"op": "claim"},
+        {"op": "drain"}
+      ],
+      "expect": {
+        "claim_order": ["a1", "b1"],
+        "labels": {
+          "a1": {"status": "succeeded", "attempt": 1},
+          "a2": {"status": "succeeded"},
+          "a3": {"status": "succeeded"},
+          "b1": {"status": "succeeded", "attempt": 1}
+        }
+      }
+    },
+    {
+      "name": "retry-then-success",
+      "description": "Two transient failures are retried with backoff; the third attempt succeeds.",
+      "ops": [
+        {"op": "submit", "label": "f1", "tenant": "learning-lab", "job_type": "flaky", "payload": {"fail_times": 2}, "max_attempts": 3},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"f1": {"status": "succeeded", "attempt": 3, "spent_units": 1}}}
+    },
+    {
+      "name": "retries-exhausted",
+      "description": "Attempts run out on a transient failure: the task fails with a stable code.",
+      "ops": [
+        {"op": "submit", "label": "f2", "tenant": "learning-lab", "job_type": "flaky", "payload": {"fail_times": 2}, "max_attempts": 2},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"f2": {"status": "failed", "attempt": 2, "error_code": "TRANSIENT_FAILURE"}}}
+    },
+    {
+      "name": "deadline-exceeded",
+      "description": "A four-step job with 400 ms steps cannot finish inside a 600 ms deadline.",
+      "ops": [
+        {"op": "submit", "label": "d1", "tenant": "learning-lab", "job_type": "slow", "payload": {"steps": 4, "step_ms": 400}, "deadline_ms": 600},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"d1": {"status": "deadline_exceeded", "error_code": "DEADLINE_EXCEEDED"}}}
+    },
+    {
+      "name": "budget-exhausted",
+      "description": "Each slow step costs two units; the third step would exceed a budget of five.",
+      "ops": [
+        {"op": "submit", "label": "g1", "tenant": "learning-lab", "job_type": "slow", "payload": {"steps": 3, "step_ms": 10}, "budget_units": 5},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"g1": {"status": "budget_exhausted", "error_code": "BUDGET_EXHAUSTED", "spent_units": 4}}}
+    },
+    {
+      "name": "cancel-before-claim",
+      "description": "A queued task cancelled before any worker claims it never runs.",
+      "ops": [
+        {"op": "submit", "label": "c1", "tenant": "learning-lab", "job_type": "echo"},
+        {"op": "cancel", "label": "c1"},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"c1": {"status": "cancelled", "error_code": "CANCELLED", "attempt": 0}}}
+    },
+    {
+      "name": "lost-ack-unknown-outcome",
+      "description": "The worker dies after a side effect starts. The lease lapses and the task is not retried.",
+      "lease_seconds": 0.5,
+      "ops": [
+        {"op": "submit", "label": "s1", "tenant": "learning-lab", "job_type": "side_effect", "payload": {"drop_ack": true}, "max_attempts": 3},
+        {"op": "drain"}
+      ],
+      "expect": {"labels": {"s1": {"status": "unknown_outcome", "error_code": "UNKNOWN_OUTCOME", "attempt": 1, "effect_started": true}}}
+    }
+  ]
+}
