@@ -14,7 +14,8 @@ Open **http://127.0.0.1:5209**, choose *Connect* with `P09_OPERATOR_KEY` from `.
 
 Compose starts `db` (PostgreSQL 16), `api` (FastAPI), two worker processes `worker-a` and `worker-b` (two slots each) and `ui` (nginx serving the React build and proxying `/api`). The API and database are not published.
 
-> **Verification status:** Docker Compose was not run in the environment that produced this checkout, because the Docker engine did not respond. The same services were run natively (see [docs/verification.md](docs/verification.md)). Treat the compose path as unverified until `docker compose up --build -d` succeeds on your machine.
+> The original build ran natively while Docker was unavailable. Current isolated fixture
+> Compose/browser evidence is recorded in [the verification report](docs/verification.md).
 
 ### Screenshots
 
@@ -32,6 +33,8 @@ Compose starts `db` (PostgreSQL 16), `api` (FastAPI), two worker processes `work
 ## What it demonstrates
 
 - **Leases:** a claim is one conditional `UPDATE`. A heartbeat renews the lease at one third of its window and reports cancellation or a lost lease to the running job.
+- **Claim contention:** each poll examines up to 50 ready candidates in tenant-fair order.
+  Losing earlier candidates to other workers does not prematurely stop the remaining claims.
 - **Fairness:** candidates are ordered by the tenant's in-flight leases, then priority, then age.
 - **Bounds:** every task has a deadline, a budget in units and a maximum attempt count. Each job step is checked before it charges.
 - **Recovery:** an expired lease is requeued with backoff while attempts remain, or ends as `failed`, `deadline_exceeded` or `cancelled`. A lease that expires after a side effect started ends as `unknown_outcome` and is never retried automatically.
@@ -133,12 +136,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p09
+python3 .github/scripts/compose_ci.py --project-id p09 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or

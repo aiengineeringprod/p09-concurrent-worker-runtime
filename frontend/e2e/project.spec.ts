@@ -34,15 +34,18 @@ test("runs the worker runtime end to end and documents the running application",
   await page.getByRole("button", { name: "Runtime Board" }).click();
   await expect(page.getByRole("heading", { name: "Runtime Board" })).toBeVisible();
   await expect(page.locator(".worker-card")).toHaveCount(4, { timeout: 15000 });
-  await page.waitForTimeout(1500);
   await page.screenshot({ path: join(screenshots, "runtime-board.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Task Console" }).click();
   await page.getByLabel("Job type").selectOption("flaky");
   await page.getByLabel("Fail times").fill("1");
+  await page.getByLabel("Max attempts").fill("3");
   await page.getByRole("button", { name: "Submit task" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Queued flaky" })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Recent tasks" }).getByText("succeeded").first()).toBeVisible({ timeout: 20000 });
+  const retriedTask = page.getByRole("table", { name: "Recent tasks" }).getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: "flaky", exact: true }) });
+  await expect(retriedTask.getByRole("cell", { name: "succeeded", exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(retriedTask.getByRole("cell", { name: "2 / 3", exact: true })).toBeVisible();
   await page.screenshot({ path: join(screenshots, "task-console.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Audit Trail" }).click();
@@ -54,18 +57,20 @@ test("runs the worker runtime end to end and documents the running application",
   await page.screenshot({ path: join(screenshots, "api-explorer.png"), fullPage: true });
 
   await page.getByRole("button", { name: "Check My Understanding" }).click();
+  await expect(page.locator("article.question")).toHaveCount(7);
   for (let i = 0; i < 7; i += 1) {
     const article = page.locator("article.question").nth(i);
     await article.getByRole("button").first().click();
   }
   await page.getByRole("button", { name: "Check all 7 answers" }).click();
-  await expect(page.getByRole("status")).toContainText("correct");
+  await expect(page.getByRole("status")).toContainText("/ 7 correct");
   await page.screenshot({ path: join(screenshots, "understanding.png"), fullPage: true });
 
   expect(failures).toEqual([]);
 });
 
 test("renders the console at phone width without horizontal page scroll", async ({ page }) => {
+  if (!operatorKey) throw new Error("P09_OPERATOR_KEY is required for end-to-end testing");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByLabel("API key", { exact: true }).fill(operatorKey);

@@ -42,13 +42,14 @@ async def test_claim_is_tenant_fair_across_queued_tasks(engine, settings):
     assert second["tenant_id"] == "partner-team"
 
 
-async def test_concurrent_claims_never_hand_out_the_same_task(engine, settings):
+@pytest.mark.parametrize("count", [6, 12])
+async def test_concurrent_claims_never_hand_out_the_same_task(engine, settings, count):
     store = Store(engine)
-    for _ in range(6):
+    for _ in range(count):
         await enqueue(store, settings)
-    claims = await asyncio.gather(*(claim_next(engine, f"w-{i}", 30) for i in range(6)))
+    claims = await asyncio.gather(*(claim_next(engine, f"w-{i}", 30) for i in range(count)))
     ids = [c["id"] for c in claims if c]
-    assert len(ids) == 6 and len(set(ids)) == 6
+    assert len(ids) == count and len(set(ids)) == count
 
 
 async def test_expired_lease_is_requeued_then_claimed_again(engine, settings):

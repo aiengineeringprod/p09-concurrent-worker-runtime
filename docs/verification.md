@@ -1,5 +1,33 @@
 # Verification
 
+## Current isolated fixture Compose release
+
+The 2026-12-06 working-tree campaign passed **117 backend, 21 frontend and 2
+browser tests**, with zero skipped tests. Images, readiness, 15-path OpenAPI,
+Swagger and owned-stack cleanup passed. The browser observed four worker slots,
+verified the submitted flaky job itself succeeded on attempt 2 of 3, inspected
+audit/learning/API pages, graded seven quiz answers and checked phone overflow.
+Eight current README-linked captures are persisted.
+
+The standalone CI runner now starts both worker services. Queue claims try every
+candidate in the bounded 50-item page rather than stopping after five competing
+claims. PostgreSQL regression cases cover six and twelve distinct simultaneous
+claims. Targeted backend Ruff passed. PRD test links and concurrency criteria
+were refreshed; acceptance boxes remain unchecked.
+
+[Final report and sibling redacted logs](../../../quality/ci-checks/p09-browser-release/results.json).
+Source SHA-256: `8c43e9eeba6de80c01698f3f18f7ae785809ac5992fd33a9dbb2d3f0ce877533`.
+Owned namespace: `ci-p09-e3ca7accc280`. Earlier failed-attempt evidence is retained
+in that campaign directory.
+Repeat using the README's portable Compose CI command.
+Credentials are temporary and example-based; the real `.env` and existing
+databases/volumes were not changed. Live Azure, hosted CI, clean-checkout
+reproduction, collector query, soak/multi-host load and independent acceptance remain open.
+
+## Historical native verification
+
+The remaining sections describe the original native run, not this campaign.
+
 Status date: 2026-12-03. Environment: macOS, Python 3.14 virtualenv for the backend, Node 26 for the frontend, native PostgreSQL 17 on TCP port 55434. Docker was not used (see below).
 
 ## Results

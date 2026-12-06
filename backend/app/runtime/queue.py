@@ -13,14 +13,13 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 from ..fairness import Candidate, order_candidates
 from ..lifecycle import assert_transition
 
-CLAIM_WINDOW = 5
 CANDIDATE_LIMIT = 50
 
 
 async def claim_next(
     engine: AsyncEngine, worker_id: str, lease_seconds: float
 ) -> dict[str, Any] | None:
-    """Claim one queued task using tenant-fair ordering. Returns None when nothing is ready."""
+    """Claim in tenant-fair order; return None if no task in the bounded page is claimable."""
     async with engine.begin() as conn:
         rows = (
             await conn.execute(
@@ -43,7 +42,7 @@ async def claim_next(
             ).all()
         }
         candidates = [Candidate(r.id, r.tenant_id, r.priority, r.created_at) for r in rows]
-        for candidate in order_candidates(candidates, running)[:CLAIM_WINDOW]:
+        for candidate in order_candidates(candidates, running):
             claimed = (
                 await conn.execute(
                     text("""
